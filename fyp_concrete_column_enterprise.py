@@ -76,6 +76,7 @@ with st.sidebar:
     sub_rate_share_pct = st.slider("Subcontractor Drilling BOQ Share (%)", min_value=50.0, max_value=95.0, value=75.0, step=5.0)
 
 st.title("🏢 Enterprise Digital Twin: Scheduling, Engineering & QS Cost Control")
+st.caption("CA4516 FYP Prototype • Dataset: 241 valid 610mm Ø columns (Row 242 summary artifact removed) • Commercial rates & cap/LD inputs are illustrative scenario parameters, not audited final site invoices.")
 
 with st.expander("📋 View Method Statement & General Procedure"):
     st.markdown("""
@@ -488,7 +489,9 @@ def fit_predict_overbreak_ml(df_in, alpha=10.0):
         'Cluster': work.loc[rem_mask, 'Borehole_Cluster'].values,
         'Predicted Overbreak (%)': np.round(all_preds[rem_mask], 2)
     })
-    return {'mae': mae, 'rmse': rmse, 'mean_mae': mean_mae, 'n_train': len(comp_df), 'cv_table': cv_table, 'rem_table': rem_table}
+    feature_names = ['Intercept'] + ['Alluvium Bottom (mPD)', 'CDG Socket Depth (m)', 'Design Column Length (m)'] + [f'Cluster: {c}' for c in clusters]
+    coef_table = pd.DataFrame({'Feature': feature_names, 'Ridge Weight (β)': np.round(w_full, 4)})
+    return {'mae': mae, 'rmse': rmse, 'mean_mae': mean_mae, 'n_train': len(comp_df), 'cv_table': cv_table, 'rem_table': rem_table, 'coef_table': coef_table}
 
 # --- EXPORT GENERATORS ---
 def format_mpd(val):
@@ -810,7 +813,7 @@ else:
             gauge={'axis': {'range': [0, 100], 'tickwidth': 1, 'tickcolor': "darkblue"}, 'bar': {'color': "#27ae60"}, 'bgcolor': "#ecf0f1", 'shape': "angular"}
         ))
         fig_gauge.update_layout(height=195, margin=dict(l=10, r=10, t=30, b=10))
-        st.plotly_chart(fig_gauge, use_container_width=True)
+        st.plotly_chart(fig_gauge, width='stretch')
         st.markdown("</div>", unsafe_allow_html=True)
         
     with top_col2:
@@ -881,7 +884,7 @@ else:
                 fig2d.update_layout(height=600, plot_bgcolor='white', paper_bgcolor='white')
                 fig2d.update_xaxes(showgrid=True, gridwidth=1, gridcolor='LightGrey')
                 fig2d.update_yaxes(showgrid=True, gridwidth=1, gridcolor='LightGrey')
-                st.plotly_chart(fig2d, use_container_width=True)
+                st.plotly_chart(fig2d, width='stretch')
             else:
                 st.info("No data available.")
             
@@ -900,7 +903,7 @@ else:
                         mode='lines', line=dict(color=color_map.get(row['Construction_Stage'], 'grey'), width=7), showlegend=False
                     )
                 fig3d.update_layout(scene=dict(zaxis=dict(title='Depth (mPD)'), xaxis=dict(title='X (m)'), yaxis=dict(title='Y (m)')), height=600)
-                st.plotly_chart(fig3d, use_container_width=True)
+                st.plotly_chart(fig3d, width='stretch')
             else:
                 st.info("No data available.")
                 
@@ -931,7 +934,7 @@ else:
                 xaxis_title="Project Timeline", yaxis_title="Cumulative Value / Cost (HKD $)",
                 height=560, plot_bgcolor='white', hovermode='x unified'
             )
-            st.plotly_chart(fig_scurve, use_container_width=True)
+            st.plotly_chart(fig_scurve, width='stretch')
 
         with tab4:
             active_viz = df[df['Construction_Stage'].isin(['Drilled', 'Completed'])].copy()
@@ -944,7 +947,7 @@ else:
                     barmode='group', title="Column-by-Column Valuation: Baseline vs. Certified IPA vs. Net Actual Cost (HKD)",
                     yaxis_title="HKD ($)", height=310, plot_bgcolor='white'
                 )
-                st.plotly_chart(fig_qs, use_container_width=True)
+                st.plotly_chart(fig_qs, width='stretch')
                 
                 fig_rig = px.bar(
                     active_viz.sort_values('Rig_Cost_per_m_HKD', ascending=False),
@@ -954,7 +957,7 @@ else:
                     title="Rig Operating Cost per Drilled Meter (HK$/m) & Casing Damage Highlight"
                 )
                 fig_rig.update_layout(height=290, plot_bgcolor='white', yaxis_title="Rig Cost / m (HKD)")
-                st.plotly_chart(fig_rig, use_container_width=True)
+                st.plotly_chart(fig_rig, width='stretch')
             else:
                 st.info("Complete columns to view commercial breakdown.")
 
@@ -979,7 +982,7 @@ else:
                     title=f"Free-Issue Concrete Volume Split: As-Built Cylinder + {wastage_cap_pct:.0f}% Allowed Cap vs. Subcontractor Back-Charge (m³)",
                     yaxis_title="Concrete Volume (m³)", height=310, plot_bgcolor='white'
                 )
-                st.plotly_chart(fig_cap, use_container_width=True)
+                st.plotly_chart(fig_cap, width='stretch')
 
                 fig_rec = go.Figure()
                 fig_rec.add_trace(go.Bar(
@@ -999,7 +1002,7 @@ else:
                     title="Financial Pain-Share: Gross Overbreak Loss vs. Subcontractor Contra-Charge Recovery vs. Net MC Exposure (HKD)",
                     yaxis_title="HKD ($)", height=310, plot_bgcolor='white'
                 )
-                st.plotly_chart(fig_rec, use_container_width=True)
+                st.plotly_chart(fig_rec, width='stretch')
             else:
                 st.info("No completed columns available for Subcontractor Back-Charge analysis.")
 
@@ -1027,7 +1030,7 @@ else:
                 )
                 fig_heat.update_traces(textposition='top center')
                 fig_heat.update_layout(height=420, plot_bgcolor='white')
-                st.plotly_chart(fig_heat, use_container_width=True)
+                st.plotly_chart(fig_heat, width='stretch')
                 
                 st.dataframe(cluster_df.drop(columns=['Bubble_Size']).rename(columns={
                     'Borehole_Cluster': 'Cluster Zone',
@@ -1035,7 +1038,7 @@ else:
                     'Mean_Overbreak_Pct': 'Mean Overbreak (%)',
                     'Max_Overbreak_Pct': 'Max Overbreak (%)',
                     'Mean_Founding_Level': 'Mean Founding Lvl (mPD)'
-                }), use_container_width=True)
+                }), width='stretch')
             else:
                 st.info("Complete more columns across different clusters to view the spatial heatmap.")
 
@@ -1132,7 +1135,7 @@ else:
                     xaxis_title="Final Net Contractor Cost (HKD $ Millions)", yaxis_title="Frequency Count",
                     height=360, plot_bgcolor='white'
                 )
-                st.plotly_chart(fig_hist, use_container_width=True)
+                st.plotly_chart(fig_hist, width='stretch')
                 
                 # Comparison Horizontal Bar Chart
                 fig_cmp = go.Figure()
@@ -1152,7 +1155,7 @@ else:
                     xaxis_title="Forecasted Total Cost at Completion (HKD $ Millions)",
                     height=350, plot_bgcolor='white', xaxis=dict(range=[0, max(cmp_vals) * 1.15])
                 )
-                st.plotly_chart(fig_cmp, use_container_width=True)
+                st.plotly_chart(fig_cmp, width='stretch')
 
         with tab8:
             st.markdown("### 🤖 Predictive Overbreak ML Baseline (Ridge Regression + LOO-CV)")
@@ -1176,11 +1179,18 @@ else:
                 fig_cv.add_trace(go.Bar(name='Actual Overbreak (%)', x=cv_df['Column ID'], y=cv_df['Actual Overbreak (%)'], marker_color='#1F3864'))
                 fig_cv.add_trace(go.Bar(name='LOO-CV Predicted (%)', x=cv_df['Column ID'], y=cv_df['LOO-CV Predicted (%)'], marker_color='#2E86C1'))
                 fig_cv.update_layout(barmode='group', title="Actual vs. LOO-CV Predicted True Overbreak (%)", yaxis_title="Percentage (%)", height=340, plot_bgcolor='white')
-                st.plotly_chart(fig_cv, use_container_width=True)
+                st.plotly_chart(fig_cv, width='stretch')
 
-                st.dataframe(cv_df, use_container_width=True, height=240)
+                if ml_res['mae'] > ml_res['mean_mae']:
+                    st.warning(f"Small-sample overfitting note: LOO-CV MAE ({ml_res['mae']:.2f} pp) currently exceeds the naive mean-baseline MAE ({ml_res['mean_mae']:.2f} pp) with N={ml_res['n_train']} completed piles. Increase α or add more completed site records in Semester 2 to improve generalization.")
+                else:
+                    st.success(f"Ridge LOO-CV MAE ({ml_res['mae']:.2f} pp) beats the naive mean-baseline MAE ({ml_res['mean_mae']:.2f} pp) with N={ml_res['n_train']} completed piles.")
+
+                st.dataframe(cv_df, width='stretch', height=240)
+                with st.expander("Model Coefficients (Feature Influence Diagnostics)"):
+                    st.dataframe(ml_res['coef_table'], width='stretch', height=240)
                 with st.expander("Preview ML Overbreak Forecasts for Unstarted Columns"):
-                    st.dataframe(ml_res['rem_table'].head(50), use_container_width=True, height=240)
+                    st.dataframe(ml_res['rem_table'].head(50), width='stretch', height=240)
 
     with col_data:
         st.markdown("### 📝 Record As-Built & Plant Data")
@@ -1328,5 +1338,4 @@ else:
             'Rig_Hours', 'NC_Shifts', 'Equipment_Damage', 'Repair_Cost_HKD', 'Last_Edited_By', 'Timestamp_of_Edit'
         ]
         cols_show = [c for c in desired_cols if c in filtered_df.columns]
-        st.dataframe(filtered_df[cols_show], use_container_width=True, height=340)
-
+        st.dataframe(filtered_df[cols_show], width='stretch', height=340)
